@@ -1,56 +1,103 @@
-# Welcome to your Expo app 👋
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/wordmark.png">
+    <img src="assets/brand/wordmark-dark-text.png" alt="Auris" width="320">
+  </picture>
+</p>
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+<p align="center">
+  <strong>Ear training for musicians who want to hear everything.</strong><br>
+  Perfect pitch through colour, intervals, chords, scales, functional hearing, dictation and progressions,
+  on real sampled instruments, adaptive to what you get wrong.
+</p>
 
-## Get started
+<p align="center">
+  <img src="assets/brand/logo-512.png" alt="Auris app icon" width="96">
+</p>
 
-1. Install dependencies
+---
 
-   ```bash
-   npm install
-   ```
+## What's inside
 
-2. Start the app
+**Training (14 adaptive exercises).** Each one has graded levels. A level unlocks at 70% accuracy, with stars at 70, 85 and 95%.
 
-   ```bash
-   npx expo start
-   ```
+| Area | Exercises |
+| --- | --- |
+| Perfect pitch | Pitch Colors, Chord Colors (Eguchi-style) |
+| Intervals | Ascending, descending, harmonic |
+| Chords | Triads, seventh chords, extended chords, inversions |
+| Scales | Scales & modes (graded by brightness) |
+| Functional hearing | Scale degrees in a key context |
+| Melody | Melodic dictation |
+| Harmony | Chord progressions, progression vocabulary (named gospel, jazz and pop progressions) |
 
-In the output, you'll find options to open the app in a
+**Pitch Lab.** The twelve notes arranged on the circle of fifths, each with a colour and a character, so pitch is learned as a quality rather than a height. It uses an optional "ear reset" before each question, so you can't answer by comparing with the previous note.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+**Piano.** A playable keyboard where every note rises in its pitch colour, with a live readout of the interval from your last note. After each answer in a session, a **What you heard** keyboard lights up the notes, and **Watch it** replays them as falling notes that land on their keys in time with the sound.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+**Learn.** Ten guides: how ear training works, perfect pitch, intervals, chords, modes, functional hearing, dictation, progressions, a daily practice plan and a chord reference. Every example in the guides can be played.
 
-## Get a fresh project
+**Progress.** Daily XP goal, streaks, a seven-day chart, weak spots and your most common confusions (for example, "you hear m6 as M6").
 
-When you're ready, run:
+**Sound.** You can switch between six instruments: concert grand, electric piano, drawbar organ, strings, nylon guitar and a pure sine tone. A **Mix** option changes the timbre on every question, which helps absolute pitch generalise beyond one sound. There are three room settings (Dry, Studio, Hall) and a soft limiter.
+
+**Appearance.** Light, Dark or System (the default).
+
+## The method, and the evidence behind it
+
+- **Absolute pitch can improve in adults, but the gains are modest and vary.** In Wong et al. (2020), 6 of 43 adults reached reliable identification of all 12 pitches after 12–40 hours of training. Van Hedger et al. (2019) found adults' improvements in note identification persisted months later. Auris treats perfect pitch as a long game, with short daily sessions.
+- **Chord-first colour learning** follows the Eguchi method studied by Sakakibara (1999): fixed-pitch chords paired with colours before single notes.
+- **Notes as colour and character.** Jacob Collier describes knowing pitches by their individual "feel". Pitch Colors gives each pitch class a stable colour and mnemonic.
+- **Vocabulary over isolated drills.** Following teachers like Sean Wilson, the progression exercises teach named, idiomatic progressions (2-5-1s, gospel turnarounds, the Andalusian cadence and others), not just single chords.
+- **Adaptive repetition.** Items you miss are weighted to come back sooner, and confusions are tracked per pair.
+
+Sources:
+[Van Hedger, Heald & Nusbaum (2019), PLOS ONE](https://pubmed.ncbi.nlm.nih.gov/31550277/) ·
+[Wong et al. (2020), Attention, Perception & Psychophysics](https://link.springer.com/article/10.3758/s13414-019-01869-3) ·
+[Sakakibara (1999)](https://www.jstage.jst.go.jp/article/jjep1953/47/1/47_19/_article/-char/en) ·
+[Jacob Collier on pitch (MusicTech)](https://www.musictech.net/news/music/jacob-collier-microtonality-deliberate-effort-break-perfect-pitch-open/)
+
+## Getting started
 
 ```bash
-npm run reset-project
+npm install
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Then open the app in Expo Go (SDK 58) on your phone, or press `w` for web.
 
-### Other setup steps
+## Scripts
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+| Command | What it does |
+| --- | --- |
+| `npm test` | Unit tests: theory, exercise generators, synthesis, and a check that every instrument sample is in tune |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npx expo lint` | ESLint (Expo config, React Compiler rules) |
+| `node scripts/fetch-samples.mjs` | Re-download and trim the instrument samples (needs `ffmpeg`) |
+| `node scripts/brand-svg.mjs && node scripts/brand-png.mjs` | Regenerate the logo, icons and splash |
 
-## Learn more
+## Architecture
 
-To learn more about developing your project with Expo, look at the following resources:
+```text
+src/
+  app/                 Expo Router screens: (tabs)/ Today, Train, Pitch Lab, Piano, Learn;
+                       session/, exercise/, guide/, progress, settings, onboarding
+  components/          design system (ui/), piano keyboard and note waterfalls (piano/), brand
+  constants/theme.ts   light and dark palettes, tones, type scale
+  lib/
+    music/             theory (intervals, chords, scales, degrees, voice leading) and pitch colours
+    exercises/         exercise catalogue and question generators
+    audio/             sampler, synthesiser, reverb and limiter, native (expo-audio) and web players
+    learn/             guides
+    store.ts           persisted state (settings, stats, stars, XP, streak)
+    theme.ts           useColors / makeStyles, driven by the Appearance setting
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Audio is rendered on the device into a single buffer per question. On native it is written as WAV and played with `expo-audio`; on web it uses Web Audio. Instruments are sampled every minor third from C2 to C7 and resampled to the target pitch.
 
-## Join the community
+## Sound credits
 
-Join our community of developers creating universal apps.
+- **Grand piano:** [Salamander Grand Piano V3](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm, licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- **Electric piano, organ, strings, guitar:** FluidR3 GM soundfont by Frank Wen, licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts).
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+The samples are trimmed, faded and converted to mono WAV by `scripts/fetch-samples.mjs`.
