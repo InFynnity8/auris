@@ -37,7 +37,12 @@ export async function prepareInstrument(inst: Instrument) {
   if (isSampled(inst)) await loadInstrument(inst).catch(() => {});
 }
 
-export async function play(pb: Playback): Promise<void> {
+export type PlayOptions = {
+  /** Called the moment the audio starts, for syncing visuals (e.g. falling notes). */
+  onStart?: () => void;
+};
+
+export async function play(pb: Playback, opts: PlayOptions = {}): Promise<void> {
   recordPlayback(pb);
   const c = getCtx();
   await resume(c);
@@ -48,6 +53,7 @@ export async function play(pb: Playback): Promise<void> {
   src.connect(c.destination);
   src.start();
   current = src;
+  opts.onStart?.();
   await new Promise((r) => setTimeout(r, playbackDuration(pb) * 1000));
 }
 
@@ -60,20 +66,51 @@ export function stop() {
   current = null;
 }
 
-export async function playNote(midi: number, inst: Instrument) {
-  const c = getCtx();
-  await resume(c);
-  await prepareInstrument(inst);
+/** A sounding note that can be released (damped). */
+export type Voice = { release: () => void };
+
+function noteBuffer(c: AudioContext, midi: number, inst: Instrument): AudioBuffer {
   const key = `${inst}-${getReverb()}-${midi}`;
   let buf = noteBuffers.get(key);
   if (!buf) {
     buf = toBuffer(c, renderPlayback({ instrument: inst, events: [{ midi, start: 0, dur: 2.6 }] }));
     noteBuffers.set(key, buf);
   }
+  return buf;
+}
+
+export async function playNote(midi: number, inst: Instrument): Promise<Voice> {
+  const c = getCtx();
+  await resume(c);
+  await prepareInstrument(inst);
   const src = c.createBufferSource();
-  src.buffer = buf;
-  src.connect(c.destination);
+  src.buffer = noteBuffer(c, midi, inst);
+  const gain = c.createGain();
+  src.connect(gain);
+  gain.connect(c.destination);
   src.start();
+  return {
+    release: () => {
+      const now = c.currentTime;
+      gain.gain.setTargetAtTime(0, now, 0.04);
+      try {
+        src.stop(now + 0.3);
+      } catch {
+        // already ended
+      }
+    },
+  };
+}
+
+/** Render note buffers ahead of time, one per tick, so the first tap on each key is instant. */
+export async function prewarmNotes(midis: number[], inst: Instrument, cancelled: () => boolean = () => false) {
+  await prepareInstrument(inst);
+  const c = getCtx();
+  for (const m of midis) {
+    if (cancelled()) return;
+    noteBuffer(c, m, inst);
+    await new Promise((r) => setTimeout(r, 0));
+  }
 }
 
 export function clearNoteFiles() {
