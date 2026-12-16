@@ -5,7 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSyncExternalStore } from 'react';
 
-import type { Instrument } from './audio/synth';
+import type { Instrument, Reverb } from './audio/synth';
 
 export type ItemStat = { n: number; c: number; recent: string; ms: number };
 export type Settings = {
@@ -16,6 +16,8 @@ export type Settings = {
   maskPitch: boolean;
   dailyGoal: number;
   showNoteNames: boolean;
+  reverb: Reverb;
+  theme: 'system' | 'light' | 'dark';
 };
 
 export type State = {
@@ -46,6 +48,8 @@ export const DEFAULT_SETTINGS: Settings = {
   maskPitch: true,
   dailyGoal: 100,
   showNoteNames: true,
+  reverb: 'studio',
+  theme: 'system',
 };
 
 const initial = (): State => ({
@@ -199,6 +203,21 @@ export function finishSession(exerciseId: string, level: number, correct: number
     };
   });
   return stars;
+}
+
+/** Credit XP for an abandoned session (no stars, since the session wasn't completed). */
+export function addPartialSession(correct: number, total: number, xp: number) {
+  if (total === 0) return;
+  setState((s) => {
+    const day = todayKey();
+    return {
+      ...s,
+      xpByDay: { ...s.xpByDay, [day]: (s.xpByDay[day] ?? 0) + xp },
+      totalXp: s.totalXp + xp,
+      answered: s.answered + total,
+      correct: s.correct + correct,
+    };
+  });
 }
 
 export function updateSettings(patch: Partial<Settings>) {

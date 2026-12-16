@@ -5,7 +5,6 @@ import {
   INTERVALS,
   KEY_NAMES,
   NUMERALS,
-  SCALES,
   buildChord,
   chordById,
   degreeById,
