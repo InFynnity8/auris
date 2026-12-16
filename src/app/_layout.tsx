@@ -63,6 +63,7 @@ export default function RootLayout() {
           <Stack.Screen name="exercise/[id]" />
           <Stack.Screen name="session/[id]" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'slide_from_bottom' }} />
           <Stack.Screen name="guide/[slug]" />
+          <Stack.Screen name="progress" />
           <Stack.Screen name="settings" options={{ presentation: 'modal' }} />
         </Stack>
       </ThemeProvider>

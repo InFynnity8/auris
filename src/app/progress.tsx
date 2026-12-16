@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
+import { TopBar } from '@/components/top-bar';
 import { Card, Icon, IconButton, ProgressBar, SectionHeader } from '@/components/ui/primitives';
 import { Text } from '@/components/ui/text';
 import { WeekChart } from '@/components/week-chart';
@@ -42,11 +43,7 @@ export default function ProgressScreen() {
   const conf = topConfusions(state);
 
   return (
-    <Screen>
-      <View style={styles.header}>
-        <Text variant="title">Progress</Text>
-        <IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
-      </View>
+    <Screen header={<TopBar title="Progress" right={<IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />} />}>
 
       <View style={styles.stats}>
         <Stat label="Day streak" value={String(streakOf(xpByDay))} icon="flame" color={C.warning} />
@@ -128,7 +125,6 @@ export default function ProgressScreen() {
 }
 
 const useStyles = makeStyles(() => ({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   stat: { flexGrow: 1, flexBasis: '45%', gap: 4, borderRadius: Radius.lg },
   weakRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: 6 },

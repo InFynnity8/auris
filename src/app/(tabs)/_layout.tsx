@@ -10,8 +10,8 @@ const TABS: { name: string; title: string; icon: string; iconActive: string }[] 
   { name: 'index', title: 'Today', icon: 'sunny-outline', iconActive: 'sunny' },
   { name: 'train', title: 'Train', icon: 'barbell-outline', iconActive: 'barbell' },
   { name: 'pitch', title: 'Pitch Lab', icon: 'color-palette-outline', iconActive: 'color-palette' },
+  { name: 'piano', title: 'Piano', icon: 'musical-notes-outline', iconActive: 'musical-notes' },
   { name: 'learn', title: 'Learn', icon: 'book-outline', iconActive: 'book' },
-  { name: 'progress', title: 'Progress', icon: 'stats-chart-outline', iconActive: 'stats-chart' },
 ];
 
 export default function TabLayout() {

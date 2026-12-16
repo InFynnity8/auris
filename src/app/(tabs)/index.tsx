@@ -37,18 +37,24 @@ export default function TodayScreen() {
   const recCat = CATEGORIES.find((c) => c.id === rec.ex.category)!;
 
   return (
-    <Screen>
-      <View style={styles.header}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
-          <LogoMark size={36} />
-          <View>
-            <Text variant="overline">{greeting()}</Text>
-            <Text variant="heading">Ready to train your ear?</Text>
+    <Screen
+      header={
+        <View style={styles.header}>
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginRight: Spacing.two }}>
+            <LogoMark size={36} />
+            <View style={{ flex: 1 }}>
+              <Text variant="overline">{greeting()}</Text>
+              <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                Ready to train your ear?
+              </Text>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: Spacing.two }}>
+            <IconButton icon="stats-chart-outline" label="Progress" onPress={() => router.push('/progress')} />
+            <IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
           </View>
         </View>
-        <IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
-      </View>
-
+      }>
       {/* Daily goal */}
       <Card style={styles.goalCard}>
         <ProgressRing value={today / goal} size={112} stroke={11}>
