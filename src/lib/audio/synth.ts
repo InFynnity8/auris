@@ -1,22 +1,40 @@
 /**
- * A small additive synthesizer. Renders a list of note events into a mono
- * Float32Array, so a whole question (cadence + chord + melody) is one buffer
- * with sample-accurate timing on every platform.
+ * The Auris sound engine. Renders a list of note events into one mono
+ * Float32Array, so a whole question (cadence + chord + melody) has
+ * sample-accurate timing on every platform.
+ *
+ * Signal chain: sampled instrument (or additive fallback) → per-note release
+ * envelope → mix → optional room reverb → soft limiter.
  */
 import { midiToFreq } from '../music/theory';
+import { isSampled, renderSampledNote, type SampledInstrument } from './sampler';
 
-export type Instrument = 'piano' | 'epiano' | 'strings' | 'sine';
+export type Instrument = 'piano' | 'epiano' | 'organ' | 'strings' | 'guitar' | 'sine';
 export const INSTRUMENTS: { id: Instrument; name: string; desc: string }[] = [
-  { id: 'piano', name: 'Grand piano', desc: 'Warm, natural decay' },
-  { id: 'epiano', name: 'Electric piano', desc: 'Bell-like, soft' },
-  { id: 'strings', name: 'Strings', desc: 'Sustained, smooth' },
-  { id: 'sine', name: 'Pure tone', desc: 'No overtones: hardest' },
+  { id: 'piano', name: 'Grand piano', desc: 'Concert grand (Yamaha C5 samples)' },
+  { id: 'epiano', name: 'Electric piano', desc: 'Warm tine keys, stage-piano style' },
+  { id: 'organ', name: 'Organ', desc: 'Drawbar organ, full sustain' },
+  { id: 'strings', name: 'Strings', desc: 'String ensemble, smooth' },
+  { id: 'guitar', name: 'Nylon guitar', desc: 'Classical guitar, plucked' },
+  { id: 'sine', name: 'Pure tone', desc: 'No overtones: the hardest test' },
 ];
+
+export type Reverb = 'off' | 'studio' | 'hall';
+export const REVERBS: { id: Reverb; name: string }[] = [
+  { id: 'off', name: 'Dry' },
+  { id: 'studio', name: 'Studio' },
+  { id: 'hall', name: 'Hall' },
+];
+let reverbSetting: Reverb = 'studio';
+export const setReverb = (r: Reverb) => {
+  reverbSetting = r;
+};
+export const getReverb = (): Reverb => reverbSetting;
 
 export type NoteEvent = { midi: number; start: number; dur: number; vel?: number };
 export type Playback = { events: NoteEvent[]; instrument?: Instrument };
 
-export const SAMPLE_RATE = 24000;
+export const SAMPLE_RATE = 32000;
 const MAX_NOTE_SECONDS = 3.2;
 const RELEASE = 0.12;
 
@@ -51,6 +69,12 @@ function partialsFor(inst: Instrument, freq: number): Partial[] {
     case 'strings':
       for (let k = 1; k <= 9; k++) out.push({ ratio: k, amp: 0.7 / k, decay: 0.05 });
       break;
+    case 'organ':
+      [1, 2, 3, 4, 6, 8].forEach((k, i) => out.push({ ratio: k, amp: [1, 0.8, 0.5, 0.4, 0.25, 0.2][i], decay: 0.02 }));
+      break;
+    case 'guitar':
+      for (let k = 1; k <= 10; k++) out.push({ ratio: k, amp: 0.9 / Math.pow(k, 1.1), decay: 2 + 0.9 * k });
+      break;
     case 'sine':
       out.push({ ratio: 1, amp: 1, decay: 0.25 });
       break;
@@ -62,6 +86,18 @@ const noteCache = new Map<string, Float32Array>();
 
 /** Render one sustained note (natural decay, no release) once, then reuse it. */
 function renderNote(midi: number, inst: Instrument): Float32Array {
+  if (isSampled(inst)) {
+    const key = `s:${inst}:${midi}`;
+    const hit = noteCache.get(key);
+    if (hit) return hit;
+    const sampled = renderSampledNote(inst as SampledInstrument, midi, SAMPLE_RATE, MAX_NOTE_SECONDS);
+    if (sampled) {
+      if (noteCache.size > 300) noteCache.clear();
+      noteCache.set(key, sampled);
+      return sampled;
+    }
+    // samples not loaded yet (e.g. tests): fall through to the additive model
+  }
   const key = `${inst}:${midi}`;
   const cached = noteCache.get(key);
   if (cached) return cached;
@@ -71,7 +107,7 @@ function renderNote(midi: number, inst: Instrument): Float32Array {
   const buf = new Float32Array(len);
   const nyquist = SAMPLE_RATE / 2 - 500;
   const detunes = inst === 'piano' ? [1, 1.0007] : inst === 'strings' ? [0.998, 1, 1.002] : [1];
-  const attack = inst === 'strings' ? 0.09 : inst === 'sine' ? 0.012 : 0.004;
+  const attack = inst === 'strings' ? 0.09 : inst === 'sine' || inst === 'organ' ? 0.012 : 0.004;
 
   for (const p of partialsFor(inst, freq)) {
     const f0 = freq * p.ratio;
@@ -112,14 +148,49 @@ function renderNote(midi: number, inst: Instrument): Float32Array {
   return buf;
 }
 
+const REVERB_TAIL = { off: 0, studio: 0.6, hall: 1.3 } as const;
+
+/** Audible length of a playback (without the reverb tail). */
 export function playbackDuration(pb: Playback): number {
   return pb.events.reduce((m, e) => Math.max(m, e.start + Math.min(e.dur, MAX_NOTE_SECONDS) + RELEASE), 0);
 }
 
+/**
+ * Freeverb-style room: four parallel damped comb filters into two series
+ * all-pass filters. Tuned short and subtle so pitch stays clear for training.
+ */
+function applyReverb(buf: Float32Array, kind: Reverb) {
+  if (kind === 'off') return;
+  const scale = SAMPLE_RATE / 44100;
+  const room = kind === 'hall' ? 0.84 : 0.74;
+  const wet = kind === 'hall' ? 0.22 : 0.13;
+  const damp = 0.3;
+  const combs = [1116, 1188, 1277, 1356].map((d) => ({ buf: new Float32Array(Math.floor(d * scale)), i: 0, lp: 0 }));
+  const allpasses = [556, 441].map((d) => ({ buf: new Float32Array(Math.floor(d * scale)), i: 0 }));
+  for (let n = 0; n < buf.length; n++) {
+    const x = buf[n] * 0.25;
+    let y = 0;
+    for (const c of combs) {
+      const out = c.buf[c.i];
+      c.lp = out * (1 - damp) + c.lp * damp;
+      c.buf[c.i] = x + c.lp * room;
+      if (++c.i >= c.buf.length) c.i = 0;
+      y += out;
+    }
+    for (const a of allpasses) {
+      const b = a.buf[a.i];
+      a.buf[a.i] = y + b * 0.5;
+      y = b - y;
+      if (++a.i >= a.buf.length) a.i = 0;
+    }
+    buf[n] = buf[n] * (1 - wet * 0.5) + y * wet;
+  }
+}
+
 /** Mix a playback into a single mono buffer in [-1, 1]. */
-export function renderPlayback(pb: Playback): Float32Array {
+export function renderPlayback(pb: Playback, reverb: Reverb = reverbSetting): Float32Array {
   const inst = pb.instrument ?? 'piano';
-  const total = Math.ceil((playbackDuration(pb) + 0.05) * SAMPLE_RATE);
+  const total = Math.ceil((playbackDuration(pb) + REVERB_TAIL[reverb] + 0.05) * SAMPLE_RATE);
   const out = new Float32Array(Math.max(total, 1));
   const rel = Math.floor(RELEASE * SAMPLE_RATE);
 
@@ -136,6 +207,8 @@ export function renderPlayback(pb: Playback): Float32Array {
       out[o] += note[i] * vel * r;
     }
   }
+
+  applyReverb(out, reverb);
 
   // soft limiter so dense chords never clip
   let peak = 0;
