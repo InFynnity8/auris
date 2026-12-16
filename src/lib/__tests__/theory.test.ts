@@ -5,6 +5,7 @@ import {
   NUMERALS,
   SCALES,
   buildChord,
+  describeInterval,
   midiToFreq,
   noteName,
   pc,
@@ -91,5 +92,20 @@ describe('pitch colours', () => {
       const d = Math.abs(hue(pitchColor(p).color) - hue(pitchColor(p + 1).color));
       expect(Math.min(d, 360 - d)).toBeGreaterThanOrEqual(150);
     }
+  });
+});
+
+describe('describeInterval', () => {
+  it.each([
+    [60, 64, 'up a Major 3rd'],
+    [64, 60, 'down a Major 3rd'],
+    [60, 66, 'up a Tritone'],
+    [60, 72, 'up an Octave'],
+    [60, 79, 'up an Octave + Perfect 5th'],
+    [72, 46, 'down 2 octaves + a Major 2nd'],
+    [48, 72, 'up 2 octaves'],
+    [60, 60, 'the same note'],
+  ])('%i → %i is "%s"', (a, b, text) => {
+    expect(describeInterval(a, b)).toBe(text);
   });
 });

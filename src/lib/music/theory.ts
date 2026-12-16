@@ -243,3 +243,19 @@ export function shuffle<T>(arr: T[]): T[] {
   }
   return a;
 }
+
+/** Plain-English interval between two notes: "up a Major 3rd", "down an Octave + Perfect 5th", "up 2 octaves". */
+export function describeInterval(from: number, to: number): string {
+  const d = to - from;
+  if (d === 0) return 'the same note';
+  const abs = Math.abs(d);
+  const octaves = Math.floor(abs / 12);
+  const rest = abs % 12;
+  const restName = rest ? INTERVALS.find((i) => i.semitones === rest)!.name : '';
+  const withArticle = (n: string) => `${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n}`;
+  let phrase: string;
+  if (octaves === 0) phrase = withArticle(restName);
+  else if (octaves === 1) phrase = rest ? `an Octave + ${restName}` : 'an Octave';
+  else phrase = rest ? `${octaves} octaves + ${withArticle(restName)}` : `${octaves} octaves`;
+  return `${d > 0 ? 'up' : 'down'} ${phrase}`;
+}
