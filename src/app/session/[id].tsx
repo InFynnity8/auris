@@ -1,14 +1,15 @@
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown, FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HeardKeyboard } from '@/components/piano/heard';
 import { ListenOrb } from '@/components/listen-orb';
 import { Button, Chip, Icon, IconButton, ProgressBar, ProgressRing, Stars } from '@/components/ui/primitives';
 import { Text } from '@/components/ui/text';
 import { Font, MaxContentWidth, Radius, Spacing, Tones } from '@/constants/theme';
-import { play, stop } from '@/lib/audio/player';
+import { play, stop, type PlayOptions } from '@/lib/audio/player';
 import { INSTRUMENTS, type Instrument } from '@/lib/audio/synth';
 import { exerciseById } from '@/lib/exercises/catalog';
 import { categoryById } from '@/lib/exercises/categories';
@@ -63,12 +64,21 @@ function Session({ exId, level }: { exId: string; level: number }) {
   const [earnedStars, setEarnedStars] = useState(0);
   const askedAt = useRef(0);
   const playToken = useRef(0);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const heardY = useRef(0);
 
-  const doPlay = useCallback(async (pb: Parameters<typeof play>[0]) => {
+  // after answering, bring 'What you heard' into view above the feedback sheet
+  useEffect(() => {
+    if (phase !== 'answered') return;
+    const t = setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, heardY.current - 12), animated: true }), 200);
+    return () => clearTimeout(t);
+  }, [phase]);
+
+  const doPlay = useCallback(async (pb: Parameters<typeof play>[0], opts?: PlayOptions) => {
     const token = ++playToken.current;
     setPlaying(true);
     try {
-      await play(pb);
+      await play(pb, opts);
     } finally {
       if (token === playToken.current) setPlaying(false);
     }
@@ -203,7 +213,7 @@ function Session({ exId, level }: { exId: string; level: number }) {
         </View>
       </View>
 
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (phase === 'answered' ? 340 : 40) }]} showsVerticalScrollIndicator={false}>
+      <ScrollView ref={scrollRef} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + (phase === 'answered' ? 340 : 40) }]} showsVerticalScrollIndicator={false}>
         <View style={styles.column}>
           <View style={{ alignItems: 'center', gap: Spacing.two }}>
             <ListenOrb playing={playing} onPress={replay} tone={cat} size={132} />
@@ -219,9 +229,14 @@ function Session({ exId, level }: { exId: string; level: number }) {
           {q.mode === 'sequence' ? <Slots q={q} picked={picked} phase={phase} onUndo={() => setPicked((p) => p.slice(0, -1))} /> : null}
 
           {phase === 'answered' ? (
-            <Text variant="caption" center>
-              Tap any answer to hear how it sounds
-            </Text>
+            <>
+              <View style={{ width: '100%' }} onLayout={(e) => (heardY.current = e.nativeEvent.layout.y)}>
+                <HeardKeyboard key={q.key} playback={q.playback} onPlay={doPlay} />
+              </View>
+              <Text variant="caption" center>
+                Tap any answer to hear how it sounds
+              </Text>
+            </>
           ) : null}
 
           <View style={styles.grid}>
