@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,10 +12,13 @@ const SCROLLED_AT = 96;
  * Page shell: safe-area padding, a centred max-width column, and an optional
  * pinned `header` that stays put while the content scrolls underneath it.
  * `header` may be a function of `scrolled` so it can reveal a compact title.
+ * `dockedFooter` (e.g. a primary CTA) floats above the bottom edge until the
+ * user scrolls to its place at the end of the content, where it docks.
  */
 export function Screen({
   children,
   header,
+  dockedFooter,
   scroll = true,
   contentStyle,
   bottomInset = 24,
@@ -23,6 +26,7 @@ export function Screen({
 }: {
   children: ReactNode;
   header?: ReactNode | ((scrolled: boolean) => ReactNode);
+  dockedFooter?: ReactNode;
   scroll?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
   bottomInset?: number;
@@ -31,6 +35,14 @@ export function Screen({
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [scrolled, setScrolled] = useState(false);
+  const [floating, setFloating] = useState(!!dockedFooter);
+  // geometry for docking: scroll offset, viewport height, and the footer's slot in the content
+  const geo = useRef({ y: 0, viewport: 0, slotBottom: Infinity });
+  const updateDock = () => {
+    const g = geo.current;
+    const next = g.slotBottom > g.y + g.viewport + 1;
+    if (next !== floating) setFloating(next);
+  };
   const top = topInset ? insets.top : 0;
 
   const bar = header ? (
@@ -52,8 +64,11 @@ export function Screen({
   }
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const next = e.nativeEvent.contentOffset.y > SCROLLED_AT;
+    const y = e.nativeEvent.contentOffset.y;
+    const next = y > SCROLLED_AT;
     if (next !== scrolled) setScrolled(next);
+    geo.current.y = y;
+    if (dockedFooter) updateDock();
   };
 
   return (
@@ -63,11 +78,38 @@ export function Screen({
         style={styles.root}
         contentContainerStyle={[styles.scroll, pad]}
         showsVerticalScrollIndicator={false}
-        onScroll={header ? onScroll : undefined}
-        scrollEventThrottle={32}
+        onScroll={header || dockedFooter ? onScroll : undefined}
+        onLayout={(e) => {
+          geo.current.viewport = e.nativeEvent.layout.height;
+          if (dockedFooter) updateDock();
+        }}
+        scrollEventThrottle={16}
       >
-        <View style={[styles.column, contentStyle]}>{children}</View>
+        <View style={[styles.column, contentStyle]}>
+          {children}
+          {dockedFooter ? (
+            <View
+              style={{ opacity: floating ? 0 : 1 }}
+              pointerEvents={floating ? 'none' : 'auto'}
+              accessibilityElementsHidden={floating}
+              importantForAccessibility={floating ? 'no-hide-descendants' : 'auto'}
+              onLayout={(e) => {
+                const { y, height } = e.nativeEvent.layout;
+                // the column starts after the content's top padding; the slot's bottom edge
+                // must clear the bottom padding too before it counts as fully in view
+                geo.current.slotBottom = pad.paddingTop + y + height + pad.paddingBottom;
+                updateDock();
+              }}>
+              {dockedFooter}
+            </View>
+          ) : null}
+        </View>
       </ScrollView>
+      {dockedFooter && floating ? (
+        <View style={[styles.float, { paddingBottom: pad.paddingBottom }]} pointerEvents="box-none">
+          <View style={styles.floatInner}>{dockedFooter}</View>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -84,5 +126,7 @@ const useStyles = makeStyles((C) => ({
     zIndex: 10,
   },
   headerScrolled: { borderBottomColor: C.borderStrong },
+  float: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: Spacing.three, backgroundColor: C.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border },
+  floatInner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three },
   headerInner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.three },
 }));

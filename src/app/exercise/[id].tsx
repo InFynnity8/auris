@@ -31,7 +31,18 @@ export default function ExerciseScreen() {
   const lvl = ex.levels[level];
 
   return (
-    <Screen header={(scrolled) => <TopBar title={scrolled ? ex.title : ''} />}>
+    <Screen
+      header={(scrolled) => <TopBar title={scrolled ? ex.title : ''} />}
+      dockedFooter={
+        <Button
+          testID="start-session"
+          title={`Start level ${level + 1}`}
+          icon="play"
+          size="lg"
+          tone={cat}
+          onPress={() => router.push({ pathname: '/session/[id]', params: { id: ex.id, level: String(level) } })}
+        />
+      }>
       <Gradient colors={cat.gradient} style={styles.hero}>
         <View style={styles.heroIcon}>
           <Icon name={ex.icon} size={30} color={cat.ink} />
@@ -114,14 +125,6 @@ export default function ExerciseScreen() {
         </Pressable>
       ) : null}
 
-      <Button
-        testID="start-session"
-        title={`Start level ${level + 1}`}
-        icon="play"
-        size="lg"
-        tone={cat}
-        onPress={() => router.push({ pathname: '/session/[id]', params: { id: ex.id, level: String(level) } })}
-      />
     </Screen>
   );
 }
