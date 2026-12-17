@@ -47,7 +47,14 @@
           "enableBackgroundPlayback": false
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#FF8A1F"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -1,18 +1,56 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
 import { SpaceGrotesk_600SemiBold, SpaceGrotesk_700Bold } from '@expo-google-fonts/space-grotesk';
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import * as Notifications from 'expo-notifications';
 import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { warmUp } from '@/lib/audio/player';
 import { setReverb } from '@/lib/audio/synth';
-import { hydrate, useStore } from '@/lib/store';
+import { configureNotifications, remindersSupported, scheduleReminders } from '@/lib/reminders';
+import { hydrate, todayKey, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+configureNotifications();
+
+/** Keeps the scheduled practice reminders in step with the settings and today's progress. */
+function useReminders(ready: boolean) {
+  const enabled = useStore((s) => s.settings.reminders);
+  const hour = useStore((s) => s.settings.reminderHour);
+  const minute = useStore((s) => s.settings.reminderMinute);
+  const practisedToday = useStore((s) => (s.xpByDay[todayKey()] ?? 0) >= s.settings.dailyGoal);
+  useEffect(() => {
+    if (!ready) return;
+    scheduleReminders({ enabled, hour, minute, practisedToday }).catch(() => {});
+  }, [ready, enabled, hour, minute, practisedToday]);
+}
+
+/** Opens the screen a tapped reminder points to, including when it cold-starts the app. */
+function useNotificationTaps(ready: boolean) {
+  const router = useRouter();
+  useEffect(() => {
+    if (!ready || !remindersSupported) return;
+    let active = true;
+    const open = (n: Notifications.Notification) => {
+      const url = n.request.content.data?.url;
+      if (typeof url === 'string') router.push(url as never);
+    };
+    Notifications.getLastNotificationResponseAsync().then((r) => {
+      if (!active || !r) return;
+      open(r.notification);
+      Notifications.clearLastNotificationResponseAsync().catch(() => {});
+    });
+    const sub = Notifications.addNotificationResponseReceivedListener((r) => open(r.notification));
+    return () => {
+      active = false;
+      sub.remove();
+    };
+  }, [ready, router]);
+}
 
 /** Keeps the audio engine in step with the saved sound settings. */
 function useAudioSettings(ready: boolean) {
@@ -39,6 +77,8 @@ export default function RootLayout() {
   });
   const [ready, setReady] = useState(false);
   useAudioSettings(ready);
+  useReminders(ready);
+  useNotificationTaps(ready);
   const base = C.scheme === 'light' ? DefaultTheme : DarkTheme;
   const navTheme = { ...base, colors: { ...base.colors, background: C.bg, card: C.bg, primary: C.accent, text: C.text, border: C.border } };
 

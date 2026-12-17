@@ -18,6 +18,9 @@ export type Settings = {
   showNoteNames: boolean;
   reverb: Reverb;
   theme: 'system' | 'light' | 'dark';
+  reminders: boolean;
+  reminderHour: number;
+  reminderMinute: number;
 };
 
 export type State = {
@@ -50,6 +53,9 @@ export const DEFAULT_SETTINGS: Settings = {
   showNoteNames: true,
   reverb: 'studio',
   theme: 'system',
+  reminders: false,
+  reminderHour: 19,
+  reminderMinute: 0,
 };
 
 const initial = (): State => ({

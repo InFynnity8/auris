@@ -5,11 +5,12 @@ import { Alert, Linking, Platform, Pressable, Switch, View } from 'react-native'
 import { LogoMark } from '@/components/brand/logo';
 import { Screen } from '@/components/screen';
 import { TopBar } from '@/components/top-bar';
-import { Button, Card, Icon } from '@/components/ui/primitives';
+import { Button, Card, Icon, IconButton } from '@/components/ui/primitives';
 import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { play } from '@/lib/audio/player';
 import { INSTRUMENTS, REVERBS, setReverb, type Instrument } from '@/lib/audio/synth';
+import { ensurePermission, formatTime, reminderContent, remindersSupported } from '@/lib/reminders';
 import { resetProgress, updateSettings, useStore, type Settings } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
 
@@ -79,6 +80,10 @@ export default function SettingsScreen() {
   const s = useStore((st) => st.settings);
   const [confirm, setConfirm] = useState(false);
   const set = (p: Partial<Settings>) => updateSettings(p);
+  const shiftTime = (delta: number) => {
+    const total = (((s.reminderHour * 60 + s.reminderMinute + delta) % 1440) + 1440) % 1440;
+    set({ reminderHour: Math.floor(total / 60), reminderMinute: total % 60 });
+  };
 
   const reset = () => {
     if (Platform.OS === 'web') {
@@ -145,6 +150,41 @@ export default function SettingsScreen() {
         </Card>
       </View>
 
+      {remindersSupported ? (
+        <View style={{ gap: Spacing.two }}>
+          <Text variant="overline">Reminders</Text>
+          <Card style={{ gap: Spacing.three }}>
+            <Toggle
+              label="Daily practice reminder"
+              desc="A nudge each day with the Note of the Day. Skipped once you've hit your daily goal."
+              value={s.reminders}
+              onChange={async (v) => {
+                if (!v) return set({ reminders: false });
+                if (await ensurePermission()) return set({ reminders: true });
+                Alert.alert('Notifications are off', 'Allow notifications for Auris in your phone settings to get daily reminders.', [
+                  { text: 'Not now', style: 'cancel' },
+                  { text: 'Open settings', onPress: () => Linking.openSettings() },
+                ]);
+              }}
+            />
+            {s.reminders ? (
+              <>
+                <View style={styles.time}>
+                  <IconButton icon="remove" label="Earlier" size={38} onPress={() => shiftTime(-30)} />
+                  <Text variant="heading" testID="reminder-time" style={{ minWidth: 120, textAlign: 'center' }}>
+                    {formatTime(s.reminderHour, s.reminderMinute)}
+                  </Text>
+                  <IconButton icon="add" label="Later" size={38} onPress={() => shiftTime(30)} />
+                </View>
+                <Text variant="caption" center>
+                  Today: “{reminderContent(new Date()).title}”
+                </Text>
+              </>
+            ) : null}
+          </Card>
+        </View>
+      ) : null}
+
       <View style={{ gap: Spacing.two }}>
         <Text variant="overline">Sessions</Text>
         <Card style={{ gap: Spacing.three }}>
@@ -205,5 +245,6 @@ const useStyles = makeStyles((C) => ({
   segItem: { flex: 1, paddingVertical: 8, borderRadius: Radius.pill, alignItems: 'center' },
   segActive: { backgroundColor: C.text },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
+  time: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
   about: { alignItems: 'center', gap: 6, paddingVertical: Spacing.four },
 }));
