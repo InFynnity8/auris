@@ -14,6 +14,7 @@ const targets = [
   ['adaptive-foreground.svg', 'assets/images/android-icon-foreground.png', 1024, null],
   ['adaptive-background.svg', 'assets/images/android-icon-background.png', 1024, null],
   ['adaptive-monochrome.svg', 'assets/images/android-icon-monochrome.png', 1024, null],
+  ['notification.svg', 'assets/images/notification-icon.png', 96, null],
   ['wordmark.svg', 'assets/brand/wordmark.png', 880, 200],
   ['wordmark-dark-text.svg', 'assets/brand/wordmark-dark-text.png', 880, 200],
 ];

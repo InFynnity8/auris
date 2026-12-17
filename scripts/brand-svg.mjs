@@ -28,6 +28,8 @@ export const svgs = {
   // Android adaptive foreground: ear only, inside the 66% safe zone
   'adaptive-foreground.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(19 14) scale(0.62)">${ear()}</g></svg>`,
   'adaptive-monochrome.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(19 14) scale(0.62)">${ear('#000', '#000')}</g></svg>`,
+  // Android status-bar notification icon: white glyph on transparency, no safe-zone padding
+  'notification.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><g transform="translate(-28.3 0.4) scale(1.55)">${ear('#fff', '#fff')}</g></svg>`,
   'wordmark.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 100"><g>${tile(24)}</g><text x="124" y="70" font-family="Space Grotesk, Inter, Segoe UI, sans-serif" font-weight="700" font-size="60" letter-spacing="-2" fill="${IVORY}">auris</text></svg>`,
   'wordmark-dark-text.svg': `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 100"><g>${tile(24)}</g><text x="124" y="70" font-family="Space Grotesk, Inter, Segoe UI, sans-serif" font-weight="700" font-size="60" letter-spacing="-2" fill="${EBONY}">auris</text></svg>`,
 };
