@@ -17,6 +17,10 @@
 
 ---
 
+## Download
+
+**Android:** get the APK from the [latest release](https://github.com/InFynnity8/auris/releases/latest) and open it on your phone. If asked, allow installs from your browser or file manager.
+
 ## What's inside
 
 **Training (14 adaptive exercises).** Each one has graded levels. A level unlocks at 70% accuracy, with stars at 70, 85 and 95%.
