@@ -27,8 +27,9 @@ function miniKeys(x, y, w, h, lit = ORANGE, ink = IVORY, gap = EBONY) {
   return s + '</g>';
 }
 // Adaptive-icon artwork, kept inside the central safe circle (radius ~30 of 100) so no mask crops it.
+// Scaled to 0.78 about the centre so launchers show a margin like neighbouring icons.
 const adaptiveArt = (ink = IVORY, dot = ORANGE, gap = EBONY) =>
-  `<g transform="translate(16.4 17.5) scale(0.64)">${ear(ink, dot)}</g>${miniKeys(31, 62, 38, 13, dot, ink, gap)}`;
+  `<g transform="translate(50 50) scale(0.78) translate(-50 -48.5)"><g transform="translate(16.4 17.5) scale(0.64)">${ear(ink, dot)}</g>${miniKeys(31, 62, 38, 13, dot, ink, gap)}</g>`;
 const tileBg = `<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232323"/><stop offset="1" stop-color="#0A0A0A"/></linearGradient>`;
 const tile = (rx) => `<defs>${tileBg}<clipPath id="c"><rect width="100" height="100" rx="${rx}"/></clipPath></defs><g clip-path="url(#c)"><rect width="100" height="100" fill="url(#bg)"/>${keys()}</g>${ear()}`;
 
