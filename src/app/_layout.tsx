@@ -10,7 +10,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { warmUp } from '@/lib/audio/player';
 import { setReverb } from '@/lib/audio/synth';
-import { configureNotifications, remindersSupported, scheduleReminders } from '@/lib/reminders';
+import { configureNotifications, remindersSupported, scheduleReminders, useExactTiming } from '@/lib/reminders';
 import { hydrate, todayKey, useStore } from '@/lib/store';
 import { useColors } from '@/lib/theme';
 
@@ -23,10 +23,12 @@ function useReminders(ready: boolean) {
   const hour = useStore((s) => s.settings.reminderHour);
   const minute = useStore((s) => s.settings.reminderMinute);
   const practisedToday = useStore((s) => (s.xpByDay[todayKey()] ?? 0) >= s.settings.dailyGoal);
+  // Alarms keep the precision they were scheduled with, so reschedule once exact timing is granted.
+  const exact = useExactTiming();
   useEffect(() => {
     if (!ready) return;
     scheduleReminders({ enabled, hour, minute, practisedToday }).catch(() => {});
-  }, [ready, enabled, hour, minute, practisedToday]);
+  }, [ready, enabled, hour, minute, practisedToday, exact]);
 }
 
 /** Opens the screen a tapped reminder points to, including when it cold-starts the app. */

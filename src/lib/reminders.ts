@@ -6,7 +6,8 @@
  * top the queue up whenever the app opens or the settings change.
  */
 import * as Notifications from 'expo-notifications';
-import { Platform } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import { pitchColor } from './music/colors';
 import { noteOfTheDay } from './progress';
@@ -38,6 +39,47 @@ export async function ensurePermission(): Promise<boolean> {
   if (!current.canAskAgain) return false;
   const asked = await Notifications.requestPermissionsAsync();
   return asked.granted;
+}
+
+/**
+ * Android 12+ only fires notifications on the minute when the app may schedule exact
+ * alarms; otherwise the OS batches them and they can arrive several minutes late.
+ * Android 14+ denies this by default, so the user grants it under "Alarms & reminders".
+ */
+export async function hasExactTiming(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    return (await Notifications.getExactAlarmPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
+/** Opens the system "Alarms & reminders" screen; resolves with the result when the user returns. */
+export async function requestExactTiming(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    return (await Notifications.requestExactAlarmPermissionsAsync()).granted;
+  } catch {
+    return false;
+  }
+}
+
+/** Live exact-alarm access, re-checked whenever the app returns to the foreground. */
+export function useExactTiming(): boolean | null {
+  const [granted, setGranted] = useState<boolean | null>(Platform.OS === 'android' ? null : true);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let active = true;
+    const check = () => hasExactTiming().then((g) => active && setGranted(g));
+    check();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && check());
+    return () => {
+      active = false;
+      sub.remove();
+    };
+  }, []);
+  return granted;
 }
 
 /** The reminder for a given day: its Note of the Day, plus what to do with it. */

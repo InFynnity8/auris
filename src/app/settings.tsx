@@ -10,7 +10,7 @@ import { Text } from '@/components/ui/text';
 import { Radius, Spacing } from '@/constants/theme';
 import { play } from '@/lib/audio/player';
 import { INSTRUMENTS, REVERBS, setReverb, type Instrument } from '@/lib/audio/synth';
-import { ensurePermission, formatTime, reminderContent, remindersSupported } from '@/lib/reminders';
+import { ensurePermission, formatTime, reminderContent, remindersSupported, requestExactTiming, useExactTiming } from '@/lib/reminders';
 import { resetProgress, updateSettings, useStore, type Settings } from '@/lib/store';
 import { makeStyles, useColors } from '@/lib/theme';
 
@@ -79,6 +79,7 @@ export default function SettingsScreen() {
   const styles = useStyles();
   const s = useStore((st) => st.settings);
   const [confirm, setConfirm] = useState(false);
+  const exact = useExactTiming();
   const set = (p: Partial<Settings>) => updateSettings(p);
   const shiftTime = (delta: number) => {
     const total = (((s.reminderHour * 60 + s.reminderMinute + delta) % 1440) + 1440) % 1440;
@@ -160,7 +161,20 @@ export default function SettingsScreen() {
               value={s.reminders}
               onChange={async (v) => {
                 if (!v) return set({ reminders: false });
-                if (await ensurePermission()) return set({ reminders: true });
+                if (await ensurePermission()) {
+                  set({ reminders: true });
+                  if (exact === false) {
+                    Alert.alert(
+                      'Remind you on the minute?',
+                      'Android can deliver reminders a few minutes late. Allow Auris under "Alarms & reminders" so they arrive exactly on time.',
+                      [
+                        { text: 'Not now', style: 'cancel' },
+                        { text: 'Allow', onPress: () => requestExactTiming() },
+                      ],
+                    );
+                  }
+                  return;
+                }
                 Alert.alert('Notifications are off', 'Allow notifications for Auris in your phone settings to get daily reminders.', [
                   { text: 'Not now', style: 'cancel' },
                   { text: 'Open settings', onPress: () => Linking.openSettings() },
@@ -179,6 +193,14 @@ export default function SettingsScreen() {
                 <Text variant="caption" center>
                   Today: “{reminderContent(new Date()).title}”
                 </Text>
+                {exact === false ? (
+                  <View style={{ gap: Spacing.two, marginTop: Spacing.two }}>
+                    <Text variant="caption" center>
+                      Without exact timing, Android may deliver reminders a few minutes late.
+                    </Text>
+                    <Button testID="exact-timing" title="Allow exact timing" icon="alarm-outline" variant="secondary" onPress={() => requestExactTiming()} />
+                  </View>
+                ) : null}
               </>
             ) : null}
           </Card>
