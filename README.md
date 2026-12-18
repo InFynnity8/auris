@@ -1,6 +1,5 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/wordmark.png">
     <img src="assets/brand/wordmark-dark-text.png" alt="Auris" width="320">
   </picture>
 </p>
