@@ -1,5 +1,6 @@
 <p align="center">
   <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/wordmark.png">
     <img src="assets/brand/wordmark-dark-text.png" alt="Auris" width="320">
   </picture>
 </p>
@@ -10,9 +11,6 @@
   on real sampled instruments, adaptive to what you get wrong.
 </p>
 
-<p align="center">
-  <img src="assets/brand/logo-512.png" alt="Auris app icon" width="96">
-</p>
 
 ---
 
