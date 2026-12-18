@@ -59,6 +59,7 @@
     "e2e": "playwright test -c e2e"
   },
   "private": true,
+  "license": "MIT",
   "jest": {
     "preset": "jest-expo",
     "testPathIgnorePatterns": [

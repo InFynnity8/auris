@@ -12,6 +12,7 @@ Perfect pitch through colour, intervals, chords, scales, functional hearing, dic
 ![React Native 0.88](https://img.shields.io/badge/React_Native-0.88-0A0A0A?logo=react&logoColor=FF8A1F)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-0A0A0A?logo=typescript&logoColor=FF8A1F)
 ![Platforms](https://img.shields.io/badge/platforms-Android_·_iOS_·_Web-FF8A1F)
+[![License: MIT](https://img.shields.io/badge/license-MIT-FF8A1F)](LICENSE)
 
 [![Download for Android](https://img.shields.io/github/v/release/InFynnity8/auris?label=Download%20APK&logo=android&logoColor=0A0A0A&color=FF8A1F&style=for-the-badge)](https://github.com/InFynnity8/auris/releases/latest)
 
@@ -105,3 +106,7 @@ Audio is rendered on the device into a single buffer per question. On native it 
 - **Electric piano, organ, strings, guitar:** FluidR3 GM soundfont by Frank Wen, licensed [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), via [midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts).
 
 The samples are trimmed, faded and converted to mono WAV by `scripts/fetch-samples.mjs`.
+
+## License
+
+The code is released under the [MIT License](LICENSE). The sound samples are not covered by it: they keep their own CC BY 3.0 licences, listed under [Sound credits](#sound-credits).
