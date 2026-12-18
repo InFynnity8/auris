@@ -1,22 +1,25 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/wordmark.png">
-    <img src="assets/brand/wordmark-dark-text.png" alt="Auris" width="320">
-  </picture>
-</p>
+<div align="center">
 
-<p align="center">
-  <strong>Ear training for musicians who want to hear everything.</strong><br>
-  Perfect pitch through colour, intervals, chords, scales, functional hearing, dictation and progressions,
-  on real sampled instruments, adaptive to what you get wrong.
-</p>
+<img src="assets/brand/logo-512.png" width="120" alt="Auris app icon" />
 
+# Auris — Ear Trainer
+
+**Ear training for musicians who want to hear everything.**
+
+Perfect pitch through colour, intervals, chords, scales, functional hearing, dictation and progressions, on real sampled instruments, adaptive to what you get wrong.
+
+![Expo SDK 58](https://img.shields.io/badge/Expo_SDK-58-0A0A0A?logo=expo&logoColor=FF8A1F)
+![React Native 0.88](https://img.shields.io/badge/React_Native-0.88-0A0A0A?logo=react&logoColor=FF8A1F)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-0A0A0A?logo=typescript&logoColor=FF8A1F)
+![Platforms](https://img.shields.io/badge/platforms-Android_·_iOS_·_Web-FF8A1F)
+
+[![Download for Android](https://img.shields.io/github/v/release/InFynnity8/auris?label=Download%20APK&logo=android&logoColor=0A0A0A&color=FF8A1F&style=for-the-badge)](https://github.com/InFynnity8/auris/releases/latest)
+
+<sub>Open the APK on your phone. If asked, allow installs from your browser or file manager.</sub>
+
+</div>
 
 ---
-
-## Download
-
-**Android:** get the APK from the [latest release](https://github.com/InFynnity8/auris/releases/latest) and open it on your phone. If asked, allow installs from your browser or file manager.
 
 ## What's inside
 
